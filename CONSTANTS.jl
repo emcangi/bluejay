@@ -17,7 +17,8 @@ const mH = 1.67e-24;            # g
 const q = -4.8032e-10            # statcoulomb (cm^1.5 g^0.5 s^-1)
 const density_water_cgs = 0.997408  # used mostly for conversions
 const s_per_yr = 3.154e7
-const SMOW = 1.6e-4             # Standard mean ocean water
+const SMOW = 1.6e-4             # Standard mean ocean water for HYDROGEN
+const SMOW_oxygen = 2.005e-3    # SMOW for oxygen
 
 # Polarizability from NIST. Experimental values from: https://cccbdb.nist.gov/pollistx.asp
 # Calculations for species not available in experiment from: https://cccbdb.nist.gov/polcalc2x.asp
@@ -28,10 +29,12 @@ const SMOW = 1.6e-4             # Standard mean ocean water
 # Values are given in cm^3
 const polarizability = Dict(# Values available from experiment
                             :Ar=>1.664e-24, :C=>1.760e-24,  :CO=>1.953e-24,  :CO2=>2.507e-24, 
+                            :OCup18O=>2.507e-24, # NEW - assumed
                             :H=>0.667e-24,  :H2=>0.8023e-24, # H2 source: Yoon 2010 <-- Kusakabe+ 2004, Phys. Rev. A
                             :H2O=>1.501e-24, :HCN=>2.593e-24, :HD=>0.7976e-24, # HD source: Yoon 2010 <-- Kusakabe+ 2004, Phys. Rev. A
                             :N=>1.1e-24,    :N2=>1.710e-24, :N2O=>2.998e-24, :NO=>1.698e-24, :NO2=>2.910e-24, 
                             :O=>0.802e-24,  :O2=>1.59e-24,  :O3=>3.079e-24, 
+                            :Oup18O=>1.59e-24, :up18O=>0.802e-24, # NEW - assumed
 
                             # Values from calculation
                             :CH=>2.108e-24,   :CN=>3.042e-24,   :D=>0.713e-24, 
@@ -64,7 +67,7 @@ const molmass = Dict(:H=>1, :Hpl=>1,
                      :NH=>15, :NHpl=>15, 
                      :NH2=>16, :NH2pl=>16, :O=>16, :O1D=>16, :Opl=>16, 
                      :NH3pl=>17, :OH=>17, :OHpl=>17, 
-                     :H2O=>18, :OD=>18, :ODpl=>18, :H2Opl=>18, 
+                     :H2O=>18, :OD=>18, :ODpl=>18, :H2Opl=>18, :up18O=>18, :up18Opl=>18,# ^18O
                      :HDO=>19, :HDOpl=>19, :H3Opl=>19,
                      :H2DOpl=>20,
                      :CN=>26, :CNpl=>26, 
@@ -75,14 +78,14 @@ const molmass = Dict(:H=>1, :Hpl=>1,
                      :HNO=>31, :HNOpl=>31, 
                      :O2=>32, :O2pl=>32, 
                      :HO2=>33, :HO2pl=>33, 
-                     :DO2=>34, :H2O2=>34, 
+                     :DO2=>34, :H2O2=>34, :Oup18O=>34, :Oup18Opl=>34,# ^18O^16O
                      :HDO2=>35,
                      :Ar=>40, :Arpl=>40, 
                      :ArHpl=>41, 
                      :ArDpl=>42,
                      :CO2=>44, :CO2pl=>44, :N2O=>44, :N2Opl=>44, 
                      :HOCO=>45, :HCO2pl=>45, :HN2Opl=>45,  
-                     :DOCO=>46, :DCO2pl=>46, :NO2=>46, :NO2pl=>46,
+                     :DOCO=>46, :DCO2pl=>46, :NO2=>46, :NO2pl=>46, :OCup18O=>46, :OCup18Opl=>46, # ^18OC^16O
                      :O3=>48, :HCl=>36, :Cl=>35, :ClO=>51, :ClCO=>63, :Cl2=>71, :DCl=>37,
                      :S=>32, :SO=>48, :SO2=>64, :SO3=>80, :H2SO4=>98, :HDSO4=>99
                      )

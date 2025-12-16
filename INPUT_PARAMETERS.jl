@@ -19,7 +19,7 @@ const planet = "Mars"
 
 # Input and output files, directory
 # =======================================================================================================
-const results_dir = code_dir*"../Results_$(planet)/"
+const results_dir = "/home/emc/Insync/OneDrive-CU/Research/Photochemistry/Results_$(planet)/"
 const initial_atm_file = "$(planet)-Inputs/INITIAL_GUESS_MARS_bxz4YnHk.h5"  # File to use to initialize the atmosphere.
     # OPTIONS: 
     # INITIAL_GUESS_MARS.h5 --> Basic Mars starting file.
@@ -33,10 +33,10 @@ const reaction_network_spreadsheet = code_dir*"$(planet)-Inputs/REACTION_NETWORK
 
 # Descriptive attributes of this model run
 # =======================================================================================================
-const short_summary = "co+od_ratecoeff_eq_co+oh" 
+const short_summary = "test_O2_isotopologues" 
       # a short string that will be added to the results folder, to jog your memory of what you did.
       # Recommended not to include spaces. May be blank.
-const logged_long_description = "Test a rate coefficient of +0% (*1) of H equivalent for CO + OD -> CO2 + D" 
+const logged_long_description = "Attempting to add in isotopologues of CO2" 
       # Brief summary of simulation goal, will be in the log file but not the results folder name.
 const results_version = "v0"  
       # Helps keep track of attempts if you need to keep changing things. Will be appended to results
@@ -132,7 +132,7 @@ const converge_which =  "both"
 #                       They should already have a density vector in your initial guess file. 
 #                       Typically you won't need to change these at each run, UNLESS you added new species 
 #                       on the previous run.
-const new_neutrals = [];
+const new_neutrals = [:OCup18O];
 const new_ions = [];
 
 const conv_neutrals = Dict("Mars"=>[:Ar, :C, :CO, :CO2, # Argon and carbon species
@@ -174,7 +174,7 @@ const conv_ions = Dict("Mars"=>[:Arpl, :ArHpl, :ArDpl,
 # Chemical species which should never update their densities, but may be chemical reactants.
 const dont_compute_chemistry = []
 const dont_compute_transport = []
-const dont_compute_either_chem_or_transport = []  
+const dont_compute_either_chem_or_transport = [conv_neutrals["Mars"]..., conv_ions["Mars"]...]  
     # OPTIONS: Any species included in the model. 
 if planet=="Mars" # To avoid convergence problems
     append!(dont_compute_either_chem_or_transport,[:Ar])
@@ -198,11 +198,11 @@ const abs_tol = 1e-12
 
 # Helpful options for adding new things to the model 
 # =======================================================================================================
-const do_chem = true   # Turning this or next one of will toggle chemistry or transport.
+const do_chem = false   # Turning this or next one of will toggle chemistry or transport.
 const do_trans = true  # Often useful for troubleshooting or converging new atmospheres.
-const adding_new_species = false
+const adding_new_species = true
 const make_new_alt_grid = false  # Set to true if extending the altitude grid. TODO: Need to re-write that code.
-const use_nonzero_initial_profiles = true
+const use_nonzero_initial_profiles = false
     # OPTIONS: 
     # true -- uses initial guess densities for species based on previous model output.
     # false -- sets species to zero density and lets the chemistry and transport build them up.

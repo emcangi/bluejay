@@ -23,7 +23,7 @@ sansserif_choice = "Louis George Cafe"
 monospace_choice = "FreeMono"
 
 const speciescolor = Dict( # PRIMARY NEUTRALS + IONS
-                    :CO2 =>"#333", :CO2pl=>"#333",
+                    :CO2 =>"#333", :CO2pl=>"#333", :OCup18O=>"#333", :OCup18Opl=>"#333", # Isotopologues
                     :CO =>"#ff6600", :COpl=>"#ff6600",
                     :N2=>"#aaaaaa", :N2pl=>"#aaaaaa", :Nup2D=>"#aaa",
                     :Ar=>"#808080", :Arpl=>"#808080", :ArHpl=>"#956979", :ArDpl=>"#956979",
@@ -31,8 +31,8 @@ const speciescolor = Dict( # PRIMARY NEUTRALS + IONS
                     :HOCpl=>"#c71a85", :DOCpl=>"#c71a85",
                     :HOCO =>"#667522", :DOCO =>"#667522", :HCO2pl=>"#667522", :DCO2pl=>"#667522",
                     :O1D =>"#7c3b6b",
-                    :O => "#7922b4", :Opl=>"#7922b4",
-                    :O2 => "#1BAD53", :O2pl=>"#1BAD53",
+                    :O => "#7922b4", :Opl=>"#7922b4", :up18O=>"#7922b4", :up18Opl=>"#7922b4", # Isotopologues
+                    :O2 => "#1BAD53", :O2pl=>"#1BAD53", :Oup18O=>"#1BAD53", :Oup18Opl=>"#1BAD53", # Isotopologues
                     :O3 =>"#1c4bb4",
 
                     # ODD HYDROGEN + IONS   
@@ -78,9 +78,11 @@ const speciescolor = Dict( # PRIMARY NEUTRALS + IONS
 # be a little lax about this.
 known_species = keys(speciescolor)
 Dspc = [s for s in setdiff(known_species, [:Nup2D, :O1D]) if occursin('D', string(s))]
+spc_with_18O = [s for s in known_species if occursin("up18", string(s))]
+other_spc = setdiff(keys(speciescolor), union(Dspc, spc_with_18O))
 
 # D group will have dashed lines; neutrals, solid (default)
-const speciesstyle = Dict(vcat([s=>"--" for s in Dspc], [s=>"-" for s in setdiff(keys(speciescolor), Dspc)], [:HD2pl=>":", :Nup2D=>"-."]) )
+const speciesstyle = Dict(vcat([s=>"--" for s in Dspc], [s=>":" for s in spc_with_18O], [s=>"-" for s in other_spc], [:Nup2D=>"-."]) )
 
 
 const medgray = "#444444"

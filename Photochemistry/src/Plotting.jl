@@ -112,7 +112,7 @@ function plot_atm(atmdict::Dict{Symbol, Vector{ftype_ncur}}, savepath::String, a
 
     # This dictionary was created by hand. Species may be missing. If so, an error will automatically be thrown by the code
     species_groups = Dict( # PRIMARY NEUTRALS + IONS
-                            1=>[:CO2,:CO2pl,
+                            1=>[:CO2,:CO2pl, :OCup18O, :OCup18Opl,
                                 :CO,:COpl,
                                 :N2,:Nup2D,:N2pl,
                                 :Ar,:Arpl,
@@ -121,8 +121,8 @@ function plot_atm(atmdict::Dict{Symbol, Vector{ftype_ncur}}, savepath::String, a
                                 :HOCpl,:DOCpl,
                                 :HOCO,:DOCO, :HCO2pl,:DCO2pl,
                                 :O1D,
-                                :O,:Opl,
-                                :O2,:O2pl,
+                                :O,:Opl, :up18O, :up18Opl,
+                                :O2,:O2pl, :Oup18O, :Oup18Opl,
                                 :O3],
                             # ODD HYDROGEN + IONS
                             2=>[:H,:Hpl,:D,:Dpl,

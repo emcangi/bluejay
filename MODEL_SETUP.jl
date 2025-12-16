@@ -39,6 +39,11 @@ const DH = Dict( # Atmospheric D/H ratio
                 "Mars"=>5.5 * SMOW, # Yung 1988
                 "Venus"=>240 * SMOW, # Fedorova 2008
                )[planet]
+const up18O_16O = Dict( #  At the surface.
+                        "Mars"=>1.048 * SMOW_oxygen,
+                        "Venus"=>1 * SMOW_oxygen
+    )
+
 const sol_in_sec = Dict(
                         "Mars"=>88775.2438,   # One Mars sol in seconds
                         "Venus"=>2.09968e7
@@ -345,17 +350,18 @@ const Hs_dict = Dict{Symbol, Vector{Float64}}([sp=>scaleH(alt, sp, Tprof_for_Hs[
 # atmosphere, so it can't be imposed as a constant here and is calculated on the fly.
 if planet=="Mars"
     const speciesbclist=Dict(:CO2=>Dict("n"=>[2.1e17, NaN], "f"=>[NaN, 0.]),
-                        :Ar=>Dict("n"=>[2.0e-2*2.1e17, NaN], "f"=>[NaN, 0.]),
-                        :N2=>Dict("n"=>[1.9e-2*2.1e17, NaN], "f"=>[NaN, 0.]),
-                        #:C=>Dict("f"=>[NaN, 4e5]), # NEW: Based on Lo 2021
-                        :H2O=>Dict("n"=>[H2Osat[1], NaN], "f"=>[NaN, 0.]), # bc doesnt matter if H2O fixed
-                        :HDO=>Dict("n"=>[HDOsat[1], NaN], "f"=>[NaN, 0.]),
-                        :O=> Dict("f"=>[0., 1.2e8]),
-                        :H2=>Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),  # velocities are in cm/s
-                        :HD=>Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 3.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
-                        :H=> Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 1.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
-                        :D=> Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
-                       );
+                             :OCup18O=>Dict("n"=>[2.1e17 * up18O_16O["Mars"], NaN], "f"=>[NaN, 0.]), 
+                             :Ar=>Dict("n"=>[2.0e-2*2.1e17, NaN], "f"=>[NaN, 0.]),
+                             :N2=>Dict("n"=>[1.9e-2*2.1e17, NaN], "f"=>[NaN, 0.]),
+                             #:C=>Dict("f"=>[NaN, 4e5]), # NEW: Based on Lo 2021
+                             :H2O=>Dict("n"=>[H2Osat[1], NaN], "f"=>[NaN, 0.]), # bc doesnt matter if H2O fixed
+                             :HDO=>Dict("n"=>[HDOsat[1], NaN], "f"=>[NaN, 0.]),
+                             :O=> Dict("f"=>[0., 1.2e8]),
+                             :H2=>Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),  # velocities are in cm/s
+                             :HD=>Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 3.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
+                             :H=> Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 1.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
+                             :D=> Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
+                            );
 elseif planet=="Venus"
     const ntot_at_lowerbdy = 9.5e15 # Based on Fox & Sung 2001
 
