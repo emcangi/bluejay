@@ -19,6 +19,8 @@ using SparseArrays
 using XLSX
 using Latexify
 using CSV
+using Random
+using Distributions
 
 export 
 

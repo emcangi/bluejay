@@ -509,6 +509,8 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     replace!(n_table_raw."M1", missing=>1);
     replace!(n_table_raw."pow", missing=>0);
     replace!(n_table_raw."BR", missing=>1);
+    replace!(n_table_raw."f_298K", missing=>1);
+    replace!(n_table_raw."g", missing=>0);
 
     # Get rid of reactions with a species we don't use
     n_table = filter(row -> all(x->x in union(used_species, [:E, :M, :none]), [Symbol(row.R1), Symbol(row.R2), Symbol(row.R3), Symbol(row.P1), Symbol(row.P2), Symbol(row.P3)]), n_table_raw)
@@ -536,17 +538,26 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     @assert all(x->x>=0, n_table."k0A")
     
     # Get all the counts of each type 
-    counts = Dict([i=>count(x->x==i, n_table[:, "type"]) for i in 1:6])
+    counts = Dict([i=>count(x->x==i, n_table[:, "type"]) for i in 1:7])
 
     n = 1 # Keeps track of iteration, since some counts may be 0.
+
+    # Set up some stuff to allow drawing random numbers for the uncertainties
+    normdist = Normal()
 
     for i in 1:1+counts[1]-1 # Type 1: Pressure independent unimolecular rxns, high pressure limit
         @assert n_table[i, "type"]==1
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
         products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
 
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
+
         neutral_network[i] = [reactants, products, :($(make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
-                                                                   n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])))]
+                                                                   n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"], fT)))]
         n += 1
     end
 
@@ -554,8 +565,14 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
         @assert n_table[i, "type"]==2
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
         products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
+
         neutral_network[i] = [reactants, products, make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn",
-                                                               n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])]
+                                                               n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"], fT)]
         n += 1
     end 
 
@@ -563,22 +580,34 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
         @assert n_table[i, "type"]==3
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
         products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
+
         neutral_network[i] = [reactants, products, make_Troe([n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"]], 
                                                              [n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"]],
                                                               n_table[i, "F"], n_table[i, "M2"], n_table[i, "M1"], 
-                                                              n_table[i, "pow"], n_table[i, "BR"])]
+                                                              n_table[i, "pow"], n_table[i, "BR"], fT)]
         n += 1
     end 
 
     for i in n:n+counts[4]-1 # Type 4: P dependent association rxns
         @assert n_table[i, "type"]==4
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]        
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
+
         neutral_network[i] = [reactants, products, make_modified_Troe([n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"]], 
                                                                       [n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"]],
                                                                       [n_table[i, "kradA"], n_table[i, "kradB"], n_table[i, "kradC"]],
                                                                        n_table[i, "F"], n_table[i, "M2"], n_table[i, "M1"], 
-                                                                       n_table[i, "pow"], n_table[i, "BR"])]
+                                                                       n_table[i, "pow"], n_table[i, "BR"], fT)]
         n += 1
     end 
 
@@ -586,13 +615,18 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
         @assert n_table[i, "type"]==5
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
         products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
-        
-        k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
-                         n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])             
-        kinf = make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
-                           n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])
+                
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
 
-        neutral_network[i] = [reactants, products, :($k0 .* M ./ (1 .+ $k0 .* M ./ $kinf).*0.6 .^ ((1 .+ (log10.($k0 .* M ./ $kinf)) .^2).^-1.0))]
+        k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
+                         n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"], 1)             
+        kinf = make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
+                           n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"], 1)
+
+        neutral_network[i] = [reactants, products, :($k0 .* M ./ (1 .+ $k0 .* M ./ $kinf).*0.6 .^ ((1 .+ (log10.($k0 .* M ./ $kinf)) .^2).^-1.0 .* $fT))]
         n += 1
     end 
 
@@ -600,12 +634,37 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
         @assert n_table[i, "type"]==6
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
         products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
-        k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
-                         n_table[i, "M2"], n_table[i, "M2"], n_table[i, "pow"], n_table[i, "BR"])             
-        kinf = make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
-                           n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])
+        
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
 
-        neutral_network[i] = [reactants, products, :($k0 ./ (1 .+ $k0 ./ ($kinf ./ M)).*0.6 .^ ((1 .+ (log10.($k0 ./ ($kinf .* M))) .^2).^-1.0))]
+        k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
+                         n_table[i, "M2"], n_table[i, "M2"], n_table[i, "pow"], n_table[i, "BR"], 1)             
+        kinf = make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
+                           n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"], 1)
+
+        neutral_network[i] = [reactants, products, :($k0 ./ (1 .+ $k0 ./ ($kinf ./ M)).*0.6 .^ ((1 .+ (log10.($k0 ./ ($kinf .* M))) .^2).^-1.0 .* $fT))]
+        n += 1
+    end
+
+    for i in n:n+counts[7]-1 # Three body reactions 
+        @assert n_table[i, "type"]==7
+        reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        
+        if n_table[i, "f_298K"] != 1 && n_table[i, "g"] != 0
+            println("Adjusting rate for reaction $(reactants) --> $(products)")
+        end
+        fT = make_uncert_multiplier(n_table[i, "f_298K"], n_table[i, "g"], "Tn"; distribution=normdist)
+
+        k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
+                         n_table[i, "M2"], n_table[i, "M2"], n_table[i, "pow"], n_table[i, "BR"], 1)             
+        kinf = make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
+                           n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"], 1)
+
+        neutral_network[i] = [reactants, products, :(($kinf + $k0) .* $fT)]
         n += 1
     end
 
@@ -705,7 +764,7 @@ function format_ion_network(reactions_spreadsheet, used_species; saveloc=nothing
         # Fill out the entry
         ion_network[i] = [[Symbol(ion_table[i, "R1"]), Symbol(ion_table[i, "R2"])],  # REACTANT LIST
                           [Symbol(j) for j in filter!(j->j!="none", [ion_table[i, "P1"], ion_table[i, "P2"], ion_table[i, "P3"]])], # PRODUCT LIST
-                          make_k_expr(kA, kB, kC, Tstr, M2, M1, pow, BR)] # RATE COEFFICIENT EXPRESSION
+                          make_k_expr(kA, kB, kC, Tstr, M2, M1, pow, BR, 1)] # RATE COEFFICIENT EXPRESSION
         
         if hot_atoms
             if ion_table[i, "hotH"] in ["Yes"]
@@ -748,7 +807,34 @@ function get_Jrate_symb(reactant::String, products::Array)::Symbol
     return Symbol("J$(reactant)to" * join(products, "p"))
 end
 
-function make_k_expr(A, B, C, T::String, M2, M1, pow, BR)
+function make_uncert_multiplier(f298K, g, T; distribution=nothing)
+    #=
+    Constructs temp depenedent uncertainty multiplier
+    f(T) = [f(298K) * exp(g * (1/T - 1/298))] ^ ε
+    Note that -2 < ε < 2, so the final base k rate will be  
+    multiplied by F(T)^|ε| if ε > 0 or divided by F(T)^|ε| if ε < 0.
+
+    See Burkholder+ 2020 and Benne 2022
+    =#
+
+    # Draw a randon number from the normal distribution
+    ε = -9999
+    if (f298K == 1 && g == 0) || (distribution == nothing)
+        ε = 1
+    else
+        while abs(ε) > 2
+            ε = rand(distribution, 1)[1]
+        end
+        println("I don't have time to figure out how to log this so ε = $(ε) for the reaction above")
+        print()
+    end
+    
+    # return F(T)^ε. 
+    fT = :( ($(f298K) .* exp.($(g) .* (1 ./ $(Meta.parse(T)) .- 1/298))) .^ $(ε) )
+    return fT
+end
+
+function make_k_expr(A, B, C, T::String, M2, M1, pow, BR, unc_fac)
     #=
     Constructs the modified Arrhenius equation, with leading multipliers for
     mass scaling and branching ratios.
@@ -771,10 +857,13 @@ function make_k_expr(A, B, C, T::String, M2, M1, pow, BR)
     elseif (B == 0) & (C != 0)
         k = :($(((M2/M1)^pow)*BR*A) .* exp.($(C) ./ $(Meta.parse(T))))
     end
+
+    # apply uncertainty
+    k = :($k .* $unc_fac)
     return k
 end
 
-function make_modified_Troe(k0_ABC, kinf_ABC, kR_ABC, F, M2, M1, pow, BR)
+function make_modified_Troe(k0_ABC, kinf_ABC, kR_ABC, F, M2, M1, pow, BR, unc_fac)
     #=
     "Type 4" pressure dependent association reactions. 
     Roger has the result for F=0 in his code as k_tot = k2 + k0*kinf*M/(k0*M+kinf), with k2 (kR in the appendix from Vuitton)
@@ -789,22 +878,22 @@ function make_modified_Troe(k0_ABC, kinf_ABC, kR_ABC, F, M2, M1, pow, BR)
         BR: Branching ratio 
     Output: a symbolic expression for the rate coefficient
     =#
-    k0 = make_k_expr(k0_ABC..., "Tn", M2, M1, pow, BR)
-    kinf = make_k_expr(kinf_ABC..., "Tn", M2, M1, pow, BR)
-    kR = make_k_expr(kR_ABC..., "Tn", M2, M1, pow, BR)
+    k0 = make_k_expr(k0_ABC..., "Tn", M2, M1, pow, BR, 1)
+    kinf = make_k_expr(kinf_ABC..., "Tn", M2, M1, pow, BR, 1)
+    kR = make_k_expr(kR_ABC..., "Tn", M2, M1, pow, BR, 1)
     
     if F == 0
-        return :($(kR) .+ ($(k0) .* $(kinf) .* M) ./ ($(k0) .* M .+ $(kinf)))
+        return :(  $unc_fac .* ($(kR) .+ ($(k0) .* $(kinf) .* M) ./ ($(k0) .* M .+ $(kinf)))   )
     else
         FF = troe_expr(k0, kinf, F)
         
         # for this one, we need the minimum of k_inf and a more complicated expression.
         # Format for minimum of A and B is: :(min.($:(A), $:(B)))
-        return :(min.($:($kinf), $:($(kR) .+ ($(FF) .* $(k0) .* $(kinf) .* M) ./ ($(k0) .* M .+ $(kinf)))))
+        return :($unc_fac .* min.($:($kinf), $:($(kR) .+ ($(FF) .* $(k0) .* $(kinf) .* M) ./ ($(k0) .* M .+ $(kinf)))))
     end
 end
 
-function make_Troe(k0_ABC, kinf_ABC, F, M2, M1, pow, BR)
+function make_Troe(k0_ABC, kinf_ABC, F, M2, M1, pow, BR, unc_fac)
     #=
     Make expression for type 3 reactions, of which there are currently none in the network (Feb 2022).
 
@@ -816,14 +905,14 @@ function make_Troe(k0_ABC, kinf_ABC, F, M2, M1, pow, BR)
         BR: Branching ratio 
     Output: a symbolic expression for the rate coefficient
     =#
-    k0 = make_k_expr(k0_ABC..., "Tn", M2, M1, pow, BR)
-    kinf = make_k_expr(kinf_ABC..., "Tn", M2, M1, pow, BR)
+    k0 = make_k_expr(k0_ABC..., "Tn", M2, M1, pow, BR, 1)
+    kinf = make_k_expr(kinf_ABC..., "Tn", M2, M1, pow, BR, 1)
     
     if F == 0
-        return :(($(k0) .* $(kinf) .* M) ./ ($(k0) .* M .+ $(kinf)))  # Updated to match Roger's code 4 Feb 2021
+        return :( $unc_fac .* ($(k0) .* $(kinf) .* M) ./ ($(k0) .* M .+ $(kinf))  )  # Updated to match Roger's code 4 Feb 2021
     else        
         FF = troe_expr(k0, kinf, F)
-        return :($(FF) .* ($(k0) .* $(kinf)) ./ ($(k0) .* M .+ $(kinf)))  # Updated to match Roger's code 5 Feb 2021
+        return :( $unc_fac .* $(FF) .* ($(k0) .* $(kinf)) ./ ($(k0) .* M .+ $(kinf))  )  # Updated to match Roger's code 5 Feb 2021
     end
 end
 
