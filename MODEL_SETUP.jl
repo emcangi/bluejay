@@ -294,7 +294,7 @@ if planet=="Mars"
                            "everywhere"=>Dict("standard"=>1.3e-4, "high"=>1.3e-4, "low"=>1.3e-4))
     const water_mixing_ratio = water_MRs[water_loc][water_case]
 elseif planet=="Venus"
-    const water_mixing_ratio = Dict("standard"=>1e-6)[water_case] # parse(Float64, water_case) # this is for 90km
+    const water_mixing_ratio = Dict("90km"=>1e-6, "kras2012_48km"=>21e-6)[water_case] # parse(Float64, water_case) # this is for 90km
 
     # SPECIAL: Crazy water Mahieux & Viscardy 2024
     if venus_special_water
@@ -357,57 +357,61 @@ if planet=="Mars"
                         :D=> Dict("f"=>[0., NaN], "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; M_P, R_P, zmax)], "ntf"=>[NaN, "see boundaryconditions()"]),
                        );
 elseif planet=="Venus"
-    const ntot_at_lowerbdy = 3.6e19 # Krasnopolsky 2012 - option for an atmosphere with lower boundary at 48 km.
+    const ntot_at_lowerbdy = 3.73057e19 # Kras 2012 CO2 abundance divided by 0.965
     # const ntot_at_lowerbdy = 9.5e15 # Based on Fox & Sung 2001 - option for an atmosphere with lower boundary = 90 km.
     H2O_lowerbdy = h2o_vmr_low * ntot_at_lowerbdy
     HDO_lowerbdy = hdo_vmr_low * ntot_at_lowerbdy
     
     # MRs
+    CO2mr = 0.965 # anywhere I guess 
     Armr = 98.0e-6 #  48 km (Huffman 1979) 
            # 5e11 / ntot_at_lowerbdy # 90 km - abs val of 5e11. 
     SO2mr = 9.7e-6 # 48 km; Kras 2012
-            # 1e-7 # 90 km; Belyaev 2012: Simon's notes: 0.1 ppmv at 165–170 K to 0.5–1 ppmv at 190–192 K; 
-            # It said 0.1ppm was related to the most common temperature reading so I went with that 
-            # (this is either 1E-7 or 6.79E-8 depending on the calculation)
-    N2mr = 0.032 # 90 km, 48 km.
-    H2SO4mr = 3e-9
-    O2mr = 3e-3 # 90 km. No MR for 48 km.
-    COmr = 4.5e-6
-    CO2mr = 0.965
-    HClmr = 400e-9  # 48 km. Kras 2012
-            # 3.66e-7 # 90 km
-    DClmr = HClmr * DH # General. Corrected a typo in Simon's version that was being multiplied by SMOW twice
-    # Simon's notes: Krasnopolsky, 2010a: this was 400ppb at 74km in altitude, and the actual number is likely lower 
-    # (is either 4.0E-7, or 4.8E-7 depending on the calculation); and according to Zhang 2012 it is 3.66e-7
-    SOmr = 1e-7
+                    # 1e-7 # 90 km; Belyaev 2012: Simon's notes: 0.1 ppmv at 165–170 K to 0.5–1 ppmv at 190–192 K; 
+                    # It said 0.1ppm was related to the most common temperature reading so I went with that 
+                    # (this is either 1E-7 or 6.79E-8 depending on the calculation)
+    HClmr = 400e-9  # 48 km; Kras 2012
+                    # 3.66e-7 # 90 km
+    OCSmr = 260e-9 # 48 km; Kras 2012
+    NOmr = 5.5e-9 # 48 km; Kras 2012
+    H2mr = 4.5e-9 # 48k km; Kras 2012
+    HDmr = DH * H2mr
 
+    DClmr = HClmr * DH # General. Corrected a typo in Simon's version that was being multiplied by SMOW twice
+                        # Simon's notes: Krasnopolsky, 2010a: this was 400ppb at 74km in altitude, and the actual number is likely lower 
+                        # (is either 4.0E-7, or 4.8E-7 depending on the calculation); and according to Zhang 2012 it is 3.66e-7
+    #SOmr = 1e-7
+    #N2mr = 0.032 # 90 km, 48 km.
+    #H2SO4mr = 3e-9
+    #O2mr = 3e-3 # 90 km. No MR for 48 km.
+    #COmr = 4.5e-6 # 90 km
     
     const KoverH_lowerbdy = Keddy([zmin], [ntot_at_lowerbdy]; planet)[1]/scaleH_lowerboundary(zmin, Tn_arr[1]; molmass, M_P, R_P, zmin)
     const manual_speciesbclist=Dict(# major species neutrals at lower boundary (estimated from Fox&Sung 2001, Hedin+1985, agrees pretty well with VIRA)
                                     :CO2=>Dict("n"=>[CO2mr*ntot_at_lowerbdy, NaN], "f"=>[NaN, 0.]),
-                                    :Ar=>Dict("n"=>[Armr * ntot_at_lowerbdy, NaN], "f"=>[NaN, 0.]),
+                                    #:Ar=>Dict("n"=>[Armr * ntot_at_lowerbdy, NaN], "f"=>[NaN, 0.]),
+                                    
+                                    # water mixing ratio is fixed at lower boundary
+                                    :H2O=>Dict("n"=>[H2O_lowerbdy, NaN], "f"=>[NaN, 0.]),
+                                    # we assume HDO has the bulk atmosphere ratio with H2O at the lower boundary, ~consistent with Bertaux+2007 observations
+                                    :HDO=>Dict("n"=>[HDO_lowerbdy, NaN], "f"=>[NaN, 0.]),
+
+                                    :SO2=>Dict("n"=>[SO2mr * ntot_at_lowerbdy, NaN]),
+                                    
+                                    :HCl=>Dict("n"=>[HClmr * ntot_at_lowerbdy, NaN]),
+                                    :DCl=>Dict("n"=>[DClmr * ntot_at_lowerbdy, NaN]),
+                                    :OCS=>Dict("n"=>[OCSmr * ntot_at_lowerbdy, NaN]),
+                                    :NO=>Dict("n"=>[NOmr*ntot_at_lowerbdy, NaN]),
+                                    
+                                    #:SO=>Dict("n"=>[SOmr * ntot_at_lowerbdy, NaN]),
+                                    # :H2SO4=>Dict("n"=>[H2SO4mr * ntot_at_lowerbdy, NaN]), 
+                                    #:N2=>Dict("n"=>[N2mr*ntot_at_lowerbdy, NaN]),
                                     :CO=>Dict(#"n"=>[COmr*ntot_at_lowerbdy, NaN],  # 90 km bc
                                               "v"=>[-KoverH_lowerbdy*0.1, NaN], # 48 km bc (Kras 2012)
                                               "f"=>[NaN, 0.]),
                                     :O2=>Dict(#"n"=>[O2mr*ntot_at_lowerbdy, NaN], # Lower bc used at 90 km
                                               "v"=>[-KoverH_lowerbdy*2, NaN], # 48 km lower boundary condition (Krasnopolsky 2012)
                                               "f"=>[NaN, 0.]),
-                                    :N2=>Dict("n"=>[N2mr*ntot_at_lowerbdy, NaN]),
-                                    :NO=>Dict("n"=>[5.5e-9*ntot_at_lowerbdy, NaN]), # 47km Krasnopolsky 2012 - turn off for lower boundary = 90 km modeling
-                                    # Chlorine bcs
-                                    :HCl=>Dict("n"=>[HClmr * ntot_at_lowerbdy, NaN]),
-                                    :DCl=>Dict("n"=>[DClmr * ntot_at_lowerbdy, NaN]),
-                                    # Sulfur bcs
-                                    :H2SO4=>Dict("n"=>[H2SO4mr * ntot_at_lowerbdy, NaN]), 
-                                    :OCS=>Dict("n"=>[260e-9 * ntot_at_lowerbdy, NaN]), # 47km Krasnopolsky 2012 - turn off for lower boundary = 90 km modeling
-                                    :SO2=>Dict("n"=>[SO2mr * ntot_at_lowerbdy, NaN]),
-                                    :SO=>Dict("n"=>[SOmr * ntot_at_lowerbdy, NaN]),
-
-                                    # water mixing ratio is fixed at lower boundary
-                                    :H2O=>Dict("n"=>[H2O_lowerbdy, NaN], "f"=>[NaN, 0.]),
-        
-                                    # we assume HDO has the bulk atmosphere ratio with H2O at the lower boundary, ~consistent with Bertaux+2007 observations
-                                    :HDO=>Dict("n"=>[HDO_lowerbdy, NaN], "f"=>[NaN, 0.]),
 
                                     # atomic H and D escape solely by photochemical loss to space, can also be mixed downward
                                     :H=> Dict("v"=>[-KoverH_lowerbdy, effusion_velocity(Tn_arr[end], 1.0; zmax, M_P, R_P)],
@@ -422,18 +426,13 @@ elseif planet=="Venus"
                                                     #                 100 # representing D transport to nightside, NOT escape
                                                     #                 NaN # No thermal escape to space, appropriate for global average model
                                               "ntf"=>[NaN, "see boundaryconditions()"]),
-                                    # # H2 mixing ratio at lower boundary adopted from Yung&DeMore1982 as in Fox&Sung2001
-                                    # :H2=>Dict("n"=>[4.5e-9*ntot_at_lowerbdy, NaN],), # 47km Krasnopolsky 2012
-                                    #           # "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; zmax)],
-                                    #           # "ntf"=>[NaN, "see boundaryconditions()"]),
-                                    # :HD=>Dict("n"=>[DH*4.5e-9*ntot_at_lowerbdy, NaN],),
-                                    #           # "v"=>[NaN, effusion_velocity(Tn_arr[end], 3.0; zmax)],
-                                    #           # "ntf"=>[NaN, "see boundaryconditions()"]),
-
-                                    # unusued neutral boundary conditions
-                                    #:O=> Dict("v"=>[-KoverH_lowerbdy, NaN], "f"=>[NaN, 0.#=1.2e6=#]), # no effect on O profile
-                                    #:N=>Dict("v"=>[-KoverH_lowerbdy, NaN], "f"=>[NaN, 0.]),
-                                    #:NO=>Dict("v"=>[-KoverH_lowerbdy, NaN], #="n"=>[3e8, NaN],=# #="n"=>[5.5e-9*ntot_at_lowerbdy, NaN], =# "f"=>[NaN, 0.]),
+                                    # H2 mixing ratio at 90 km adopted from Yung&DeMore1982 as in Fox&Sung2001; at 48 km, Kras 2012
+                                    :H2=>Dict("n"=>[H2mr*ntot_at_lowerbdy, NaN]),
+                                              # "v"=>[NaN, effusion_velocity(Tn_arr[end], 2.0; zmax)],
+                                              # "ntf"=>[NaN, "see boundaryconditions()"]),
+                                    :HD=>Dict("n"=>[HDmr*ntot_at_lowerbdy, NaN],),
+                                              # "v"=>[NaN, effusion_velocity(Tn_arr[end], 3.0; zmax)],
+                                              # "ntf"=>[NaN, "see boundaryconditions()"]),
 
                                     # assume no ion loss, appropriate for global average and small observed rates
                                     #:Hpl=>Dict("v"=>[-KoverH_lowerbdy, 0.0 #=effusion_velocity(Ti_arr[end], 1.0; zmax)=#]),#, "f"=>[NaN, 1.6e7]),

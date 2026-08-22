@@ -89,9 +89,9 @@ const solarfile = "$(planet)-Inputs/$(lowercase(planet))solarphotonflux_$(solar_
 
 # Water
 # -------------------------------------------------------------------
-const water_case = "standard" # Amount of water in the atmosphere
+const water_case = "kras2012_48km" # Amount of water in the atmosphere
     # OPTIONS: low, standard, high
-    # for Venus: standard
+    # for Venus: "kras2012_48km"-->gives 21 ppm, "90km" --> gives 1.6 ppm
 const water_loc = "mesosphere" # Location to modify water abundance, if selecting "low" or "high" water case 
     # OPTIONS: "loweratmo", "everywhere", "mesosphere"
 
@@ -110,7 +110,7 @@ const HDO_excess = 0.350 # excess HDO in ppm (divide by 1000 to get ppb)
 # =======================================================================================================
 
 const ions_included = true
-const converge_which =  "both" 
+const converge_which =  "neutrals" 
     # OPTIONS: "ions", "neutrals", "both", "ions+nitrogen"
 
 # Species lists
@@ -141,42 +141,38 @@ const conv_neutrals = Dict("Mars"=>[:Ar, :C, :CO, :CO2, # Argon and carbon speci
                                     :H2O2, :HDO2, :HOCO, :DOCO, 
                                     :N, :N2, :NO, :Nup2D, :N2O, :NO2, # Nitrogen species
                                     :O, :O1D, :O2, :O3, :OH, :OD], # Oxygen species
-                           "Venus"=>[
-                                     # Ar itself
-                                     :Ar,
-        
-                                     # C species
-                                     :CO2,
-                                     :C, :CO,
+                           "Venus"=>[:CO2, :CO,
+                                     # O species
+                                     :O, :O1D, :O2, :O3, 
                                                                  
                                      # H and D species
-                                     :H, :D, :H2, :HD, :H2O, :HDO,
-                                     :HCO, :DCO, 
-                                     :HO2, :DO2,        
-                                     :H2O2, :HDO2, :HOCO, :DOCO, 
+                                     :H2O, :HDO, :H, :D, :OH, :OD, :HO2, :DO2, :H2, :HD,
 
                                      # N species
-                                     :N, :N2, :NO, :Nup2D, :N2O, :NO2,
-                                     # :HO2NO2, :DO2NO2,
+                                     :N, #=:N2,=# # I can't believe Kras doesn't run this???
+                                     :NO, :NO2, :NO3, :ClNO,  
+                                     :HO2NO2, :SNO, # :DO2NO2,
 
-                                     # O species
-                                     :O2,
-                                     :O, :O1D,
-                                     :O3, :OH, :OD,
+                                     # Sulfur species
+                                     :SO2, :OCS, :SO, :SO3, :HSO3, :H2SO4, # 
+                                     :S, :S2, :S3, :S2O, :S2O2,
 
                                      # Chlorine species
-                                     :Cl, :Cl2, :HCl, :DCl,
-                                     :ClO, :COCl2, :ClCO, :ClO2, :ClCO3,
-                                     # :ClNO,
-        
-                                     # Sulfur species
-                                     # :S, :S2, :S3,
-                                     # :SO, :SO2, :SO3, :H2SO4, :HDSO4, :HSO3, :DSO3,
-                                     # :SNO,  :S2O, :S2O2, :OCS,
+                                     :HCl,:Cl, :ClO, :ClO2, :Cl2, :ClCO, :ClCO3, :COCl2, 
 
                                      # Cl and S species
-                                     # :SCl, :SCl2, :S2Cl2, :ClS2,
-                                     # :OSCl, :ClSO2, :SO2Cl2,
+                                     :OSCl, :SCl, :SCl2, :ClSO2, :SO2Cl2,
+                                     
+                                     # Add later
+                                     # :DCl, :DSO3, :HDSO4,
+
+                                     # Maybe not useful but Simon was using them 
+                                     # :S2Cl2, :ClS2,
+
+                                     # Other species previously attempted, carried over from Mars 
+                                     # :H2O2, :HDO2, :HOCO, :DOCO, # Originally carried over from Mars 
+                                     # :HCO, :DCO, # Originally Included because of the ionosphere 
+                                     # :C, :Ar, :Nup2D, :N2O, 
                                     ]);
 
 
@@ -189,20 +185,20 @@ const conv_ions = Dict("Mars"=>[:Arpl, :ArHpl, :ArDpl,
                                 :Npl, :NHpl, :N2pl, :N2Hpl, :N2Dpl, :NOpl, :N2Opl, :NO2pl,
                                 :Opl, :O2pl, :OHpl, :ODpl],
                        "Venus"=>[
-                                :CO2pl, :H2Opl, :HDOpl, :COpl, :O2pl, :Hpl, :Dpl, :Opl, :H2pl, :HDpl,
-                                :ArHpl, :ArDpl, :Arpl,
-                                :N2pl,
-                                :Cpl, 
-                                :CHpl, 
-                                :DCOpl, :DOCpl, :DCO2pl, 
-                                :H3pl, :H2Dpl, 
-                                :H3Opl, :H2DOpl, 
-                                :HO2pl, 
-                                :HCOpl, :HCO2pl, :HOCpl,
-                                :Npl, :NHpl, :N2Hpl, :N2Dpl, :HNOpl,
-                                :NOpl, 
-                                :N2Opl, :NO2pl,
-                                :OHpl, :ODpl
+                                # :CO2pl, :H2Opl, :HDOpl, :COpl, :O2pl, :Hpl, :Dpl, :Opl, :H2pl, :HDpl,
+                                # :ArHpl, :ArDpl, :Arpl,
+                                # :N2pl,
+                                # :Cpl, 
+                                # :CHpl, 
+                                # :DCOpl, :DOCpl, :DCO2pl, 
+                                # :H3pl, :H2Dpl, 
+                                # :H3Opl, :H2DOpl, 
+                                # :HO2pl, 
+                                # :HCOpl, :HCO2pl, :HOCpl,
+                                # :Npl, :NHpl, :N2Hpl, :N2Dpl, :HNOpl,
+                                # :NOpl, 
+                                # :N2Opl, :NO2pl,
+                                # :OHpl, :ODpl
                                 ]);
 
 # More specific settings for controling the modeling of species
@@ -214,8 +210,8 @@ const dont_compute_either_chem_or_transport = []
     # OPTIONS: Any species included in the model. 
 if planet=="Mars" # To avoid convergence problems
     append!(dont_compute_either_chem_or_transport,[:Ar])
-elseif planet=="Venus"
-    append!(dont_compute_chemistry,[:Ar])
+# elseif planet=="Venus"
+    # append!(dont_compute_chemistry,[:Ar])
 end
     
 const assume_photochem_eq = false # whether to turn on photochemical equilibrium for short-lived species

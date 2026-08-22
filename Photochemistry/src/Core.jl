@@ -1979,7 +1979,7 @@ function fluxcoefs(species_list::Vector, K, D, H0; globvars...)
     return fluxcoef_dict
 end
 
-function Keddy(z::Vector, nt::Vector; globvars...)
+function Keddy(z::Vector, nt::Vector; kras2012_prof=true, globvars...)
     #=
     Input:
         z: Altitude in cm
@@ -1999,9 +1999,25 @@ function Keddy(z::Vector, nt::Vector; globvars...)
         k[findall(i->i .<= 60e5, z)] .= 10. ^ 6
         k[upperatm] .= 2e13 ./ sqrt.(nt[upperatm])
     elseif GV.planet=="Venus"
-        upperatm = findall(i->i .> 116e5, z)
-        k[findall(i->i .<= 116e5, z)] .= 3.54e6 # Mahieux 2021
-        k[upperatm] .= 8e12 .* (nt[upperatm] .^ -0.5)
+        if kras2012_prof==true
+            # Fit to Kras 2012 middle atmosphere 
+            function kras_middle_eddy(z; A=50546.4, z0=577654.3, z_ref=6967473)
+                return A .* exp.((z .- z_ref) ./ z0)
+            end
+
+            # get section inds
+            loweratm = findall(i->i .<= 60e5, z)
+            middleatm = findall(i->(60e5 .< i .<= 100e5), z)
+            upperatm = findall(i->i .> 100e5, z)
+
+            k[loweratm] .= 1e4
+            k[middleatm] .= kras_middle_eddy(z[middleatm])
+            k[upperatm] .= 1e7
+        else
+            upperatm = findall(i->i .> 116e5, z)
+            k[findall(i->i .<= 116e5, z)] .= 3.54e6 # Mahieux 2021
+            k[upperatm] .= 8e12 .* (nt[upperatm] .^ -0.5)
+        end
     end
 
     return k
