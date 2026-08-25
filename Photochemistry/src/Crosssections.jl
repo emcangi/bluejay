@@ -101,8 +101,8 @@ function populate_xsect_dict(pd_dataf, xsecfolder; ion_xsects=true, globvars...)
     odxdata = readdlm(xsecfolder*pd_dataf[:OD]["main"],',',Float64, comments=true, comment_char='#')
 
     # S2Cl2 and SCl2
-    S2Cl2xdata = readdlm(xsecfolder*pd_dataf[:S2Cl2]["main"],',',Float64, comments=true, comment_char='#')
-    SCl2xdata = readdlm(xsecfolder*pd_dataf[:SCl2]["main"], ',',Float64, comments=true, comment_char='#')
+    # S2Cl2xdata = readdlm(xsecfolder*pd_dataf[:S2Cl2]["main"],',',Float64, comments=true, comment_char='#')
+    # SCl2xdata = readdlm(xsecfolder*pd_dataf[:SCl2]["main"], ',',Float64, comments=true, comment_char='#')
 
 
     # Populating the dictionary ======================================================
@@ -226,46 +226,50 @@ function populate_xsect_dict(pd_dataf, xsecfolder; ion_xsects=true, globvars...)
     # S2Cl2 and SCl2 photodissociation ----------------------------------------------
 
     # S2Cl2+hv-> ClS2 + Cl
-    xsect_dict[get_Jrate_symb("S2Cl2", ["ClS2", "Cl"])] = map(t->quantumyield(S2Cl2xdata,
-                                                                        (
-                                                                         (l->l<180, 0),
-                                                                         (l->180<=l<230, 0),
-                                                                         (l->230<=l<280, 0.15),
-                                                                         (l->280<=l<308.7, 0.75),
-                                                                         (l->308.7<=l<385.8, 0.5),
-                                                                        )), GV.Tn)
+    # xsect_dict[get_Jrate_symb("S2Cl2", ["ClS2", "Cl"])] = map(t->quantumyield(S2Cl2xdata,
+    #                                                                     (
+    #                                                                      (l->l<180, 0),
+    #                                                                      (l->180<=l<230, 0),
+    #                                                                      (l->230<=l<280, 0.15),
+    #                                                                      (l->280<=l<308.7, 0.75),
+    #                                                                      (l->308.7<=l<385.8, 0.5),
+    #                                                                     )), GV.Tn)
     # S2Cl2+hv-> S2 + Cl +Cl
-       xsect_dict[get_Jrate_symb("S2Cl2", ["S2", "Cl", "Cl"])] = map(t->quantumyield(S2Cl2xdata,
-                                                                        (
-                                                                         (l->l<180, 1),
-                                                                         (l->180<=l<230, 0.5),
-                                                                         (l->230<=l<280, 0.75),
-                                                                         (l->280<=l<308.7, 0),
-                                                                         (l->308.7<=l<385.8, 0),
-                                                                        )), GV.Tn)
+    # xsect_dict[get_Jrate_symb("S2Cl2", ["S2", "Cl", "Cl"])] = map(t->quantumyield(S2Cl2xdata,
+    #                                                                  (
+    #                                                                   (l->l<180, 1),
+    #                                                                   (l->180<=l<230, 0.5),
+    #                                                                   (l->230<=l<280, 0.75),
+    #                                                                   (l->280<=l<308.7, 0),
+    #                                                                   (l->308.7<=l<385.8, 0),
+    #                                                                  )), GV.Tn)
     # S2Cl2+hv-> ClS2 + Cl
-       xsect_dict[get_Jrate_symb("S2Cl2", ["SCl", "SCl"])] = map(t->quantumyield(S2Cl2xdata,
-                                                                        (
-                                                                         (l->l<180, 0),
-                                                                         (l->180<=l<230, 0.5),
-                                                                         (l->230<=l<280, 0.1),
-                                                                         (l->280<=l<308.7, 0.25),
-                                                                         (l->308.7<=l<385.8, 0.5),
-                                                                        )), GV.Tn)
+    # xsect_dict[get_Jrate_symb("S2Cl2", ["SCl", "SCl"])] = map(t->quantumyield(S2Cl2xdata,
+    #                                                                 (
+    #                                                                  (l->l<180, 0),
+    #                                                                  (l->180<=l<230, 0.5),
+    #                                                                  (l->230<=l<280, 0.1),
+    #                                                                  (l->280<=l<308.7, 0.25),
+    #                                                                  (l->308.7<=l<385.8, 0.5),
+    #                                                                 )), GV.Tn)
     # SCl2+hc-> SCl + Cl
-           xsect_dict[get_Jrate_symb("SCl2", ["SCl", "Cl"])] = map(t->quantumyield(SCl2xdata,
-                                                                        (
-                                                                         (l->l<190.7, 0),
-                                                                         (l->190.7<=l<230, 0.25),
-                                                                         (l->230<=l<460, 1),
-                                                                        )), GV.Tn)
-        # SCl2+hc-> S + Cl + Cl
-           xsect_dict[get_Jrate_symb("SCl2", ["S", "Cl", "Cl"])] = map(t->quantumyield(SCl2xdata,
-                                                                        (
-                                                                         (l->l<190.7, 1),
-                                                                         (l->190.7<=l<230, 0.75),
-                                                                         (l->230<=l<460, 0),
-                                                                        )), GV.Tn)
+    # xsect_dict[get_Jrate_symb("SCl2", ["SCl", "Cl"])] = map(t->quantumyield(SCl2xdata,
+    #                                                             (
+    #                                                              (l->l<190.7, 0),
+    #                                                              (l->190.7<=l<230, 0.25),
+    #                                                              (l->230<=l<460, 1),
+    #                                                             )), GV.Tn)
+    # SCl2+hc-> S + Cl + Cl
+    # xsect_dict[get_Jrate_symb("SCl2", ["S", "Cl", "Cl"])] = map(t->quantumyield(SCl2xdata,
+    #                                                                 (
+    #                                                                  (l->l<190.7, 1),
+    #                                                                  (l->190.7<=l<230, 0.75),
+    #                                                                  (l->230<=l<460, 0),
+    #                                                                 )), GV.Tn)
+
+    # Cl2 photodissociation ------------------------------------------------------------------
+    xsect_dict[get_Jrate_symb("Cl2", ["Cl", "Cl"])] = map(xs->quantumyield(xs,((l->l>260, 1),)), map(t->Cl2xsect(cl2xdata, t), GV.Tn))
+
 
     # The following reactions have associated files listing cross sections.
     # TODO: Ideally this should not be hard coded in; ought to be passed in based on the reaction spreadsheet.
@@ -275,6 +279,7 @@ function populate_xsect_dict(pd_dataf, xsecfolder; ion_xsects=true, globvars...)
                                  "HDO"=>[["HDOpl"], ["Opl", "HD"], ["Hpl", "OD"],  ["Dpl", "OH"], ["OHpl", "D"],  ["ODpl", "H"]],
                                  "N2"=>[["N2pl"], ["Npl", "N"]],
                                  "NO2"=>[["NO2pl"], ["NO", "O"]],
+                                 "NO3"=>[["NO2", "O"], ["NO", "O2"]],
                                  "NO"=>[["NOpl"], ["N", "O"]],
                                  "N2O"=>[["N2Opl"], ["N2", "O1D"]],
                                  "HO2NO2"=>[["HO2","NO2"]],
@@ -290,7 +295,6 @@ function populate_xsect_dict(pd_dataf, xsecfolder; ion_xsects=true, globvars...)
                                  "O3"=>[["O3pl"]],
 
                                
-        
         # Cl containing species
                                 "HCl"=>[["H","Cl"]],
                                 "DCl"=>[["D","Cl"]],
@@ -367,6 +371,34 @@ function co2xsect(co2xdata, T)
 
     arr = [co2xdata[:,1]; (1-Tfrac)*co2xdata[:,2] + Tfrac*co2xdata[:,3]]
     reshape(arr, length(co2xdata[:,1]),2)
+end
+
+function Cl2xsect(cl2xdata, T)
+    #=
+    Similar to co2xsect but uses more temperatures, spaced every 5 K. 
+
+    cl2xdata: Julia dataframe so that we can find the right column
+    T: temperature in K (float)
+    =#
+
+    function round_T_to_some_int_and_clamp(T; someint=5, Tlowerlim=195, Tupperlim=300)
+        nearest_someint = round(T / someint) * someint
+        return clamp(nearest_someint, Tlowerlim, Tupperlim)
+    end
+        
+    clamped_T = round_T_to_some_int_and_clamp(T)
+
+    # Get the column number 
+    df_col = -9999
+    for (i, n) in enumerate(names(cl2xdata))
+        if occursin(string(Int(clamped_T)), n)
+            df_col=i
+        end
+    end
+
+    arr = [cl2xdata[!, "Wavelength (nm)"]; cl2xdata[!, df_col]]
+    arr = reshape(arr, length(cl2xdata[!, "Wavelength (nm)"]), 2)
+    return arr
 end
 
 function h2o2xsect_l(l, T) 

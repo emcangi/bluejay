@@ -505,14 +505,16 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     replace!(n_table_raw."R3", missing=>"none");
     replace!(n_table_raw."P2", missing=>"none");
     replace!(n_table_raw."P3", missing=>"none");
+    replace!(n_table_raw."P4", missing=>"none");
+    replace!(n_table_raw."P5", missing=>"none");
     replace!(n_table_raw."M2", missing=>1);
     replace!(n_table_raw."M1", missing=>1);
     replace!(n_table_raw."pow", missing=>0);
     replace!(n_table_raw."BR", missing=>1);
 
     # Get rid of reactions with a species we don't use
-    n_table = filter(row -> all(x->x in union(used_species, [:E, :M, :none]), [Symbol(row.R1), Symbol(row.R2), Symbol(row.R3), Symbol(row.P1), Symbol(row.P2), Symbol(row.P3)]), n_table_raw)
-    ununsed_reactions = filter(row->!all(x->x in union(used_species, [:E, :M, :none]), [Symbol(row.R1), Symbol(row.R2), Symbol(row.R3), Symbol(row.P1), Symbol(row.P2), Symbol(row.P3)]), n_table_raw) 
+    n_table = filter(row -> all(x->x in union(used_species, [:E, :M, :none]), [Symbol(row.R1), Symbol(row.R2), Symbol(row.R3), Symbol(row.P1), Symbol(row.P2), Symbol(row.P3), Symbol(row.P4), Symbol(row.P5)]), n_table_raw)
+    ununsed_reactions = filter(row->!all(x->x in union(used_species, [:E, :M, :none]), [Symbol(row.R1), Symbol(row.R2), Symbol(row.R3), Symbol(row.P1), Symbol(row.P2), Symbol(row.P3), Symbol(row.P4), Symbol(row.P5)]), n_table_raw) 
     if verbose
         println("Removed reactions: $(ununsed_reactions)")
     end
@@ -536,14 +538,14 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     @assert all(x->x>=0, n_table."k0A")
     
     # Get all the counts of each type 
-    counts = Dict([i=>count(x->x==i, n_table[:, "type"]) for i in 1:7])
+    counts = Dict([i=>count(x->x==i, n_table[:, "type"]) for i in 1:8])
 
     n = 1 # Keeps track of iteration, since some counts may be 0.
 
     for i in 1:1+counts[1]-1 # Type 1: Pressure independent unimolecular rxns, high pressure limit
         @assert n_table[i, "type"]==1
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
 
         neutral_network[i] = [reactants, products, :($(make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
                                                                    n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])))]
@@ -553,7 +555,7 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     for i in n:n+counts[2]-1 # Type 2: P independent bimolecular; use k (same as *k inf), units cm^3 s^-1
         @assert n_table[i, "type"]==2
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
         neutral_network[i] = [reactants, products, make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn",
                                                                n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])]
         n += 1
@@ -562,7 +564,7 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     for i in n:n+counts[3]-1 # Type 3: P dependent bimolecular.
         @assert n_table[i, "type"]==3
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
         neutral_network[i] = [reactants, products, make_Troe([n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"]], 
                                                              [n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"]],
                                                               n_table[i, "F"], n_table[i, "M2"], n_table[i, "M1"], 
@@ -573,7 +575,7 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     for i in n:n+counts[4]-1 # Type 4: P dependent association rxns
         @assert n_table[i, "type"]==4
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]        
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]        
         neutral_network[i] = [reactants, products, make_modified_Troe([n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"]], 
                                                                       [n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"]],
                                                                       [n_table[i, "kradA"], n_table[i, "kradB"], n_table[i, "kradC"]],
@@ -585,7 +587,7 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
     for i in n:n+counts[5]-1 # Three body reactions (Association: A + B --M--> AB )
         @assert n_table[i, "type"]==5
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
         
         k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
                          n_table[i, "M2"], n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])             
@@ -596,10 +598,10 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
         n += 1
     end 
 
-    for i in n:n+counts[6]-1 # Three body reactions  (Dissociation: A + B --M--> C + D)
+    for i in n:n+counts[6]-1 # Three body reactions of which I think there aren't any? (Dissociation: A + B --M--> C + D)
         @assert n_table[i, "type"]==6
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
         k0 = make_k_expr(n_table[i, "k0A"], n_table[i, "k0B"], n_table[i, "k0C"], "Tn", 
                          n_table[i, "M2"], n_table[i, "M2"], n_table[i, "pow"], n_table[i, "BR"])             
         kinf = make_k_expr(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", 
@@ -613,12 +615,19 @@ function format_neutral_network(reactions_spreadsheet, used_species; saveloc=not
                              # to include it
         @assert n_table[i, "type"]==7
         reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
-        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
         neutral_network[i] = [reactants, products, make_k_for_ClCO3(n_table[i, "kA"], n_table[i, "kB"], n_table[i, "kC"], "Tn", n_table[i, "M2"],
                               n_table[i, "M1"], n_table[i, "pow"], n_table[i, "BR"])]
         n += 1
     end 
-    
+
+    for i in n:n+counts[8]-1 # Type 8: Aerosol harvesting, I guess? Specifically O + Sa -> SO.
+        @assert n_table[i, "type"]==8
+        reactants = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "R1"], n_table[i, "R2"], n_table[i, "R3"]])]
+        products = [Symbol(j) for j in filter!(j->j!="none", [n_table[i, "P1"], n_table[i, "P2"], n_table[i, "P3"], n_table[i, "P4"], n_table[i, "P5"]])]
+        neutral_network[i] = [reactants, products, make_k_aerosol_harvesting(n_table[i, "gamma"])] # TODO: What is the form of this function?
+        n += 1
+    end
     return neutral_network
 end
 
@@ -848,6 +857,10 @@ function troe_expr(k0, kinf, F)
     FF = :(10 .^ (($(outer_numer)) ./ ($(outer_denom))))
     return FF
 end
+
+function make_k_aerosol_harvesting(gamma)
+    return "We haven't done this function yet"
+end 
 
 function make_k_for_ClCO3(A, B, C, T::String, M2, M1, pow, BR)
     #= the reaction rate for ClCO3 is not too dissimilar from the usual type 2 reaction.
