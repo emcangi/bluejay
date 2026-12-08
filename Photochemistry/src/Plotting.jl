@@ -256,7 +256,7 @@ function plot_atm(atmdict::Dict{Symbol, Vector{ftype_ncur}}, savepath::String, a
     end
 end
 
-function plot_atm_essential(n_current, vardict; species_posdict = Dict(:CO2=>[1e12,132], :O2=>[2.5e8,135], :O=>[1.3e8,200], :CO=>[5e11,98], :N2=>[1e12,119], :Ar=>[1.5e9,119], 
+function plot_atm_essential(n_current, vardict; titletext="", ylims=[100, 250], species_posdict = Dict(:CO2=>[1e12,132], :O2=>[2.5e8,135], :O=>[1.3e8,200], :CO=>[5e11,98], :N2=>[1e12,119], :Ar=>[1.5e9,119], 
                                                 :H=>[1.1e6,247.5], :D=>[1e4,247.5], :Cl=>[1e4, 100], :HCl=>[1e5, 100], :SO2=>[1e5, 100], :H2SO4=>[1e5, 100],
                                                 :H2=>[7.0e4,247.5], :HD=>[1.6e3,247.5], :e=>[1e5,145],
                                                 #:H2O=>[1.1e9,105], :HDO=>[1e5,105],
@@ -300,7 +300,7 @@ function plot_atm_essential(n_current, vardict; species_posdict = Dict(:CO2=>[1e
             "width_ratios"=>[
                 log10(neutral_range[2])-log10(neutral_range[1]),
                 log10(ion_range[2])-log10(ion_range[1])], 
-            "wspace"=>0.03))
+            "wspace"=>0.05))
     ax[1].set_xlabel(L"Neutral density (cm$^{-3}$)")
     ax[2].set_xlabel(L"Ion density (cm$^{-3}$)")
     
@@ -311,10 +311,10 @@ function plot_atm_essential(n_current, vardict; species_posdict = Dict(:CO2=>[1e
             labelbottom=true, bottom=true, 
             labelleft=true, 
             width=0.25, length=2, pad=2)
-        a.set_ylim(90, zmax/1e5)
-        a.set_yticks(100:25:250)
+        a.set_ylim(ylims...)
         a.set_xscale("log")
         a.xaxis.set_major_locator(matplotlib.ticker.LogLocator(base=10.0, numticks=18))
+        a.yaxis.set_minor_locator(matplotlib.ticker.MultipleLocator(25))
         locmin = matplotlib.ticker.LogLocator(base=10.0,subs=(0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9),numticks=18)
         a.xaxis.set_minor_locator(locmin)
         a.tick_params(which="minor", length=1, color="0.5", width=0.25)
@@ -344,32 +344,11 @@ function plot_atm_essential(n_current, vardict; species_posdict = Dict(:CO2=>[1e
         :H2pl,
         :OHpl, :ODpl
     ]
-    
-    # if vardict["hrshortcode"] == "vGFd5b0a"
-    #     species_posdict[:D] = [2e4, 248.5]
-    #     species_posdict[:HD] = [3.25e3, 248.5]
-    #     species_posdict[:HDO] = [1.3e3, 121.5]
-    #     species_posdict[:DCOpl] = [2.5e-1, 142]
-    #     species_posdict[:Dpl] = [4.1e-1, 248.5]
-    #     species_posdict[:ODpl] = [1.4e-1, 194]
-    #     species_posdict[:H2pl] = [8.5e-2, 248.5]
-    # end
-    # if vardict["hrshortcode"] == "C7uHvSMt"
-    #     species_posdict[:D] = [1.8e4, 247.5]
-    #     species_posdict[:HD] = [1.05*3.25e3, 247.5]
-    #     species_posdict[:HCOpl] = [4.3e2, 140]
-    #     species_posdict[:HDO] = [1.05*1.3e3, 121.5]
-    #     species_posdict[:DCOpl] = [2.3e-1, 142]
-    #     species_posdict[:Dpl] = [4.0e-1, 247.5]
-    #     species_posdict[:ODpl] = [1.4e-1, 194]
-    #     species_posdict[:H2pl] = [0.83e-1, 247.5]
-    #     species_posdict[:O2pl] = [7.5e4,141]
-    # end
-    
+
     for species in species_to_plot
         col = occursin("pl", string(species)) ? 2 : 1 # set column based on neutral or ion
         lw = occursin("D", string(species)) ? 0.325 : 0.75  # set line width based on D-bearing
-        la = occursin("D", string(species)) ? 0.65 : 1  # set line width based on D-bearing
+        la = occursin("D", string(species)) ? 0.65 : 1  # set line alpha based on D-bearing
 
         # style things
         thiscolor = speciescolor[species] #get(speciescolor, species, dimcolor)
@@ -382,9 +361,8 @@ function plot_atm_essential(n_current, vardict; species_posdict = Dict(:CO2=>[1e
         this_zorder = 10
 
         # Axes showing range of values
-        ax[col].plot(ncur[species], GV.plot_grid, 
-            color=thiscolor, linewidth=lw, alpha=la,
-            label=species, zorder=this_zorder)
+        ax[col].plot(ncur[species], GV.plot_grid, color=thiscolor, linewidth=lw, alpha=la, linestyle=speciesstyle[species],
+                     label=species, zorder=this_zorder)
         if species in keys(species_posdict)
             ax[col].text(species_posdict[species]..., string_to_latexstr(string(species)), 
                 color=thiscolor, alpha=la,
@@ -409,6 +387,8 @@ function plot_atm_essential(n_current, vardict; species_posdict = Dict(:CO2=>[1e
         xy=(0.0, 1.0), xycoords=ax[2].transAxes, 
         xytext=(3,-2), textcoords="offset points",
         ha="left", va="top")
+
+    fig.suptitle(titletext)
     
     return fig
 end
@@ -1487,6 +1467,8 @@ function plot_tophot_lineandbar(atmdict, spreadsheet; N=5, savepath=nothing, dra
         savefig(savepath*"top_hot_producing_mechanisms.png", format="png", bbox_inches="tight", dpi=300)
     end
     show()
+
+    return total_hot_H, total_hot_D
 end
 
 function plot_water_profile(atmdict, savepath::String; showonly=false, watersat=nothing, H2Oinitf=nothing, prev_profs=nothing, globvars...)  

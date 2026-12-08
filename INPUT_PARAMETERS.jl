@@ -53,9 +53,9 @@ const reaction_network_spreadsheet = code_dir*"$(planet)-Inputs/REACTION_NETWORK
 const short_summary = "case$(rhapscase)_PlanetITTRtemps" 
       # a short string that will be added to the results folder, to jog your memory of what you did.
       # Recommended not to include spaces. May be blank.
-const logged_long_description = "RHAPS Case $(rhapscase): Increase upper boundary to 500 km" 
+const logged_long_description = "RHAPS Case $(rhapscase): Increase upper boundary to 5000 km" 
       # Brief summary of simulation goal, will be in the log file but not the results folder name.
-const results_version = "v0.3"  
+const results_version = "v0.4"  
       # Helps keep track of attempts if you need to keep changing things. Will be appended to results
       # folder name.
 
@@ -263,7 +263,7 @@ const use_nonzero_initial_profiles = true
 # New altitude ranges
 const make_new_alt_grid = true # Set to true if extending the altitude grid.
 const which_boundary_has_changed = "zmax" # Currently, lowering the altitude is being developed on another branch so 'zmin' is not supported
-const set_zmax = make_new_alt_grid==true ? 500e5 : 250e5  #new Zmax to set. Set to None 
+const set_zmax = make_new_alt_grid==true ? 5000e5 : 250e5  #new Zmax to set. Set to None 
 const fillval = "nearest"
     # What to fill the new altitude entries with; OPTIONS:
     # "zeros": 0 everywhere
