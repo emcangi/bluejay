@@ -19,6 +19,7 @@ N2,0,NIST,https://cccbdb.nist.gov/xp1.asp?prop=1,-
 O,246.8,UMIST,https://umistdatabase.net/,-
 O1D,439,Schunk and Nagy 2009,Book,-
 O2,0,UMIST,https://umistdatabase.net/,-
+O2a1Dg,0,Assumed ,,Not sure this is right for excited states.
 O3,141.8,NIST,https://cccbdb.nist.gov/xp1.asp?prop=1,-
 OD,37.23,NIST,https://cccbdb.nist.gov/xp1.asp?prop=1,"OD/OH = 0.96. TODO: Update to 36.60, NIST"
 OH,38.4,UMIST,https://umistdatabase.net/,-

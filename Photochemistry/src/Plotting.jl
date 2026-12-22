@@ -123,7 +123,7 @@ function plot_atm(atmdict::Dict{Symbol, Vector{ftype_ncur}}, savepath::String, a
                                 :HOCO,:DOCO, :HCO2pl,:DCO2pl,
                                 :O1D,
                                 :O,:Opl,
-                                :O2,:O2pl,
+                                :O2,:O2pl, :O2a1Dg,
                                 :O3],
                             # ODD HYDROGEN + IONS
                             2=>[:H,:Hpl,:D,:Dpl,

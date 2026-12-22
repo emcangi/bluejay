@@ -33,6 +33,7 @@ const speciescolor = Dict( # PRIMARY NEUTRALS + IONS
                     :O1D =>"#7c3b6b",
                     :O => "#7922b4", :Opl=>"#7922b4",
                     :O2 => "#1BAD53", :O2pl=>"#1BAD53",
+                    :O2a1Dg=>"#23DE6A",
                     :O3 =>"#1c4bb4",
 
                     # ODD HYDROGEN + IONS   

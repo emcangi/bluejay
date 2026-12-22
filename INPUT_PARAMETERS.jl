@@ -132,7 +132,7 @@ const converge_which =  "neutrals"
 #                       They should already have a density vector in your initial guess file. 
 #                       Typically you won't need to change these at each run, UNLESS you added new species 
 #                       on the previous run.
-const new_neutrals = [];
+const new_neutrals = [ :O2a1Dg ];
 const new_ions = [];
 
 const conv_neutrals = Dict("Mars"=>[:Ar, :C, :CO, :CO2, # Argon and carbon species
@@ -232,7 +232,7 @@ const abs_tol = 1e-12
 # =======================================================================================================
 const do_chem = true   # Turning this or next one of will toggle chemistry or transport.
 const do_trans = true  # Often useful for troubleshooting or converging new atmospheres.
-const adding_new_species = false
+const adding_new_species = true
 const make_new_alt_grid = false  # Set to true if extending the altitude grid. if true values for old_zmin and old_zmax in km will be needed to be input below
                                  # Put what you want the final zmax and zmin to be as the constants zmax and zmin in modle setup
                                  #This part of the code can be improved.

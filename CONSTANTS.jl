@@ -31,7 +31,7 @@ const polarizability = Dict(# Values available from experiment
                             :H=>0.667e-24,  :H2=>0.8023e-24, # H2 source: Yoon 2010 <-- Kusakabe+ 2004, Phys. Rev. A
                             :H2O=>1.501e-24, :HCN=>2.593e-24, :HD=>0.7976e-24, # HD source: Yoon 2010 <-- Kusakabe+ 2004, Phys. Rev. A
                             :N=>1.1e-24,    :N2=>1.710e-24, :N2O=>2.998e-24, :NO=>1.698e-24, :NO2=>2.910e-24, 
-                            :O=>0.802e-24,  :O2=>1.59e-24,  :O3=>3.079e-24, 
+                            :O=>0.802e-24,  :O2=>1.562e-24, :O2a1Dg=>1.523e-24, :O3=>3.079e-24, 
 
                             # Values from calculation
                             :CH=>2.108e-24,   :CN=>3.042e-24,   :D=>0.713e-24, 
@@ -86,7 +86,7 @@ const molmass = Dict(:H=>1, :Hpl=>1,
                      :HCO=>29, :HCOpl=>29, :HOCpl=>29, :N2Hpl=>29, 
                      :DCO=>30, :DCOpl=>30, :DOCpl=>30, :NO=>30,  :NOpl=>30, :N2Dpl=>30, 
                      :HNO=>31, :HNOpl=>31, 
-                     :O2=>32, :O2pl=>32, :S=>32,
+                     :O2=>32, :O2a1Dg=>32, :O2pl=>32, :S=>32,
                      :HO2=>33, :HO2pl=>33, 
                      :DO2=>34, :H2O2=>34, 
                      :HDO2=>35, :Cl=>35,
