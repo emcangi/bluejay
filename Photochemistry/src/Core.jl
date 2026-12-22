@@ -222,7 +222,7 @@ function n_tot(atmdict::Dict{Symbol, Vector{ftype_ncur}}; ignore=[], globvars...
     return vec(sum(ndensities, dims=1)) 
 end
 
-function optical_depth(n_cur_densities; globvars...)
+function optical_depth(n_cur_densities; nlambda=2000, globvars...)
     #=
     Given the current state (atmdict), this populates solarabs, a 1D array of 1D arrays 
     (which is annoying, but required for using BLAS.axpy! for some inscrutable reason) 
@@ -233,9 +233,7 @@ function optical_depth(n_cur_densities; globvars...)
     GV = values(globvars)
     required = [:num_layers, :Jratelist, :absorber, :crosssection, :dz]
     check_requirements(keys(GV), required)
-    
-    nlambda = 2000
-    
+
     # Initialize the solar absorption array with 0s for all wavelengths.
     solarabs = Array{Array{Float64}}(undef, GV.num_layers)
     for i in range(1, length=GV.num_layers)
@@ -973,7 +971,7 @@ function update_Jrates!(n_cur_densities::Dict{Symbol, Array{ftype_ncur, 1}}; nla
     required = [:absorber, :dz, :crosssection, :Jratelist, :num_layers, :solarflux]
     check_requirements(keys(GV), required)
 
-    solarabs = optical_depth(n_cur_densities; globvars...)
+    solarabs = optical_depth(n_cur_densities; nlambda=nlambda, globvars...)
     # solarabs now records the total optical depth of the atmosphere at
     # each wavelength and altitude
 
