@@ -344,6 +344,34 @@ function scaleH_lowerboundary(z::Float64, T::Float64; globvars...)
     return kB*T/(mm*mH*GV.M_P*bigG)*(((z+GV.R_P))^2)
 end 
 
+function unknown_absorber(λ; globvars...) 
+    #=
+    Unknown UV absorber; Rimmer 2021
+    =#
+    GV = values(globvars)
+    required = [:non_bdy_layers, :num_layers]
+    check_requirements(keys(GV), required)
+    
+    length_λ = length(λ)
+    
+    tau = Array{Array{Float64}}(undef, length_z)
+    
+    for i in 1:GV.num_layers
+        
+        z = GV.non_bdy_layers[i]
+        
+        if z > 67.0e5           
+            tau[i] = 0.056.*exp.(-((z .- 67e5)./3).-((λ.-360)./100))
+        elseif 58e5 < z <= 67e5
+            tau[i] = 0.056.*exp.(-(λ .- 360)./100)
+        else z >= 58e5
+            tau[i] = zeros(length_λ) 
+        end 
+    end
+    #println(typeof(tau))
+    return tau
+end   
+
 # Subsection - functions that manipulate the atmospheric dictionary/matrix object.
 #---------------------------------------------------------------------------------#
 
