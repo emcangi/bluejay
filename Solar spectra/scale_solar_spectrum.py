@@ -203,6 +203,7 @@ planet_name = input("Enter planet name (the planet for which you want to create 
 solarfiles = ["solarmin_20081029_SORCE_and_TIMED.dat", 
              "solarmean_2004-02-07_SORCE_and_TIMED.dat", 
              "solarmax_20150604_and_20020322_SORCE_and_TIMED.dat"] # input("Enter the file with solar spectrum data (taken in Earth orbit) in W/m^2/nm: ")
+solar_desc = ["min", "mean", "max"]
 
 descriptive_tag = ["mean-Ls0-60", 
                    "mean-Ls60-120", 
@@ -235,9 +236,11 @@ if in_situ_data:
            + "In all other regions, data will be scaled by inverse square of {theAU}.")
 else:
     non_scaled_wavelengths = None
-    print(f"Scaling all data by requested AU: {theAU}.")
+    min_data_wavelength = np.nan
+    max_data_wavelength = np.nan
+    print(f"Scaling all data by requested AU: {targetAU}.")
 
-for solarfile in solarfiles: 
+for soldesc, solarfile in zip(solar_desc, solarfiles): 
     # Count header rows in the source file, hopefully they start with # or this will silently fail
     hdrcount = 0
     with open(solarfile) as f: 
@@ -279,28 +282,29 @@ for solarfile in solarfiles:
                                                     non_scaled_wavelengths=non_scaled_wavelengths)
 
 
-        # Show the final spectrum
+        # Show the final spectrum no matter what
+        fig, ax = plt.subplots(figsize=(10,5))
+        maincol = "xkcd:cerulean"
+        plt.title("Finalized spectrum, in photon flux, with interpolation and extrapolation")
+        ax.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=maincol)
+        ax.tick_params(axis="y", which="both", color=maincol, labelcolor=maincol)
+        ax.set_xlabel("Wavelength (nm)")
+        ax.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=maincol)
+
+        # Log axis also 
+        logcol = "xkcd:pumpkin"
+        ax_log = ax.twinx()
+        ax_log.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=logcol)
+        ax_log.set_yscale("log")
+        ax_log.tick_params(axis="y", which="both", color=logcol, labelcolor=logcol)
+        ax_log.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=logcol)
+
+
+        plt.savefig(f"final_spectrum_{planet_name}_{soldesc}_{desc}.png", bbox_inches="tight")
         if show_plots:
-            fig, ax = plt.subplots(figsize=(10,5))
-            maincol = "xkcd:cerulean"
-            plt.title("Finalized spectrum, in photon flux, with interpolation and extrapolation")
-            ax.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=maincol)
-            ax.tick_params(axis="y", which="both", color=maincol, labelcolor=maincol)
-            ax.set_xlabel("Wavelength (nm)")
-            ax.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=maincol)
-
-            # Log axis also 
-            logcol = "xkcd:pumpkin"
-            ax_log = ax.twinx()
-            ax_log.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=logcol)
-            ax_log.set_yscale("log")
-            ax_log.tick_params(axis="y", which="both", color=logcol, labelcolor=logcol)
-            ax_log.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=logcol)
-
-
-            plt.savefig(f"final_spectrum_{planet_name}_{descriptive_tag}.png", bbox_inches="tight")
             plt.show()
-            print()
+            close(fig)
+        print()
 
 
         # Write out the result to a file --------------------------------------------------------------------------------------------
@@ -308,10 +312,10 @@ for solarfile in solarfiles:
         # Build a custom header and writeout the file, with custom header comments before the column names
         header = [f"# AU: {tAU}"+'\\n',
                   f"# Source data or model: {solarfile}"+'\\n',
-                  f"# Actual data used between {scale_below} to {scale_above} at AU {dAU} ",
+                  f"# Actual data used between {min_data_wavelength} to {max_data_wavelength} at AU {dAU} ",
                   f"# File creation date: {datetime.datetime.now().strftime('%B %d, %Y')}"+'\\n\\n']
                   
-        outputfile = f"{planet_name}solarphotonflux_{descriptive_tag}.dat"
+        outputfile = f"{planet_name}solarphotonflux_{soldesc}_{desc}.dat"
 
         with open(outputfile, "w") as f:  
             for line in header:
