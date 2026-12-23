@@ -3,6 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 import scipy.interpolate as interp
+from copy import deepcopy
 import datetime
 from scipy.optimize import curve_fit
 
@@ -39,13 +40,14 @@ def convert_photons_per_s_cm2_to_W_m2(photcm2s, wavelength):
 
 
 def find_nearest(array, value):
-    """Just fines the nearest entry in array closest to value."""
+    """Just finds the nearest entry in array closest to value."""
     array = np.asarray(array)
     idx = (np.abs(array - value)).argmin()
     return idx
    
 def interpolate_solar_spectrum(spec, planet, show_plots=True, extrap_tail=True,
-                               interp_start=0.5, interp_end=2389.51, dl=1, desctag=""):
+                               interp_start=0.5, interp_end=2389.51, dl=1, extrap_fit_i_start=1000, 
+                               desctag=""):
     """
     Parameters
     ---------- 
@@ -65,6 +67,9 @@ def interpolate_solar_spectrum(spec, planet, show_plots=True, extrap_tail=True,
                   the original source spectrum.
     dl : int
          interpolation spacing in nm
+    extrap_fit_i_start : int
+                         Index in the array of values at which to start fitting to 
+                         extrapolate the tail. 
     desctag : string
               A short, descriptive explanation of the spectrum's applicability.
     Returns
@@ -105,7 +110,7 @@ def interpolate_solar_spectrum(spec, planet, show_plots=True, extrap_tail=True,
         def func(x, a, b, c):
             return a * np.exp(b * x) + c
 
-        datatofit = newsolardata[1000:] # WARNING: this 1000 is hard coded and arbitrary
+        datatofit = newsolardata[extrap_fit_i_start:] # WARNING: this 1000 is hard coded and arbitrary
         print("WARNING: Fitting the red-ward irradiance tail using data points from position 1000 to the end. This is arbitrary and works for the Sun.")
         print("Change the code near this line number if it looks bad.")
         popt, pcov = curve_fit(func, datatofit[col[0]], datatofit[col[1]], p0=(1.5, -0.0001, 1))
@@ -192,99 +197,129 @@ def scale_to_new_distance(spectrum_df, star_to_target_distance=1, star_to_instru
     return spectrum_df
 
 # MAIN =======================================================================================================================
+show_plots=False
 # Get user input -------------------------------------------------------------------------------------------------------------
 planet_name = input("Enter planet name (the planet for which you want to create a spectrum): ") # This just ends up in the final filenames.
-solarfile = input("Enter the file with solar spectrum data in W/m^2/nm: ") # Full path name.
+solarfiles = ["solarmin_20081029_SORCE_and_TIMED.dat", 
+             "solarmean_2004-02-07_SORCE_and_TIMED.dat", 
+             "solarmax_20150604_and_20020322_SORCE_and_TIMED.dat"] # input("Enter the file with solar spectrum data (taken in Earth orbit) in W/m^2/nm: ")
+solar_desc = ["min", "mean", "max"]
+
+descriptive_tag = ["mean-Ls0-60", 
+                   "mean-Ls60-120", 
+                   "mean-Ls120-180", 
+                   "mean-Ls180-240", 
+                   "mean-Ls240-300", 
+                   "mean-Ls310-360"] # input("Enter a descriptive tag for this spectrum (please use underscores): ")
 
 # Distances
-theAU = float(input("Enter AU at which you'd like the output: ")) # This is the AU you want to scale to, for which we don't have data
-data_AU = input("Enter the AU of the distance between source and observer for the base spectrum (just press enter to use default of 1 AU): ")
-if data_AU == "":
-    data_AU = 1
-else:
-    data_AU = float(data_AU)
+targetAU = [1.624, 1.656, 1.537, 1.411, 1.387, 1.483] # float(input("Enter AU at which you'd like the output: ")) # This is the AU you want to scale to, for which we don't have data
 
-descriptive_tag = input("Enter a descriptive tag for this spectrum (please use underscores): ") # goes into filename
-in_situ_data = input(f"Is any of the data taken by a mission that orbits {planet_name}? (Please enter True or False): ")
-if (in_situ_data=="t") or (in_situ_data=="True") or (in_situ_data=="T"):
-    min_data_wavelength = float(input("Please enter the minimum wavelength (nm) of your in-situ data: "))
-    max_data_wavelength = float(input("Please enter the maximum wavelength (nm) of your in-situ data: "))
+# Data from an instrument orbiting at the target AU
+datafiles = ["euvm_60deg_bins/mvn_euv_l3_Ls30_2023-2-27.csv",
+            "euvm_60deg_bins/mvn_euv_l3_Ls90_2023-7-13.csv",
+            "euvm_60deg_bins/mvn_euv_l3_Ls150_2023-11-18.csv",
+            "euvm_60deg_bins/mvn_euv_l3_Ls210_2024-3-4.csv",
+            "euvm_60deg_bins/mvn_euv_l3_Ls270_2022-7-22.csv",
+            "euvm_60deg_bins/mvn_euv_l3_Ls330_2022-10-31.csv",] # input(f"Please enter the filename with data from {planet_name}: ")
+
+data_AU = [1]*len(datafiles) # Change this if data are at a different AU.
+
+in_situ_data = True # input(f"Is any of the data taken by a mission that orbits {planet_name}? (Please enter True or False): ")
+if in_situ_data: 
+    # Load just one of the data files for an example
+    tempdat = pd.read_csv(datafiles[0], delimiter=",", header=0, usecols=["wavelength (nm)", "irradiance (W/m^2)"])
+    min_data_wavelength = tempdat["wavelength (nm)"][0] # float(input("Please enter the minimum wavelength (nm) of your in-situ data: "))
+    max_data_wavelength = tempdat["wavelength (nm)"][len(tempdat)-1] # float(input("Please enter the maximum wavelength (nm) of your in-situ data: "))
     non_scaled_wavelengths = [min_data_wavelength, max_data_wavelength]
     print(f"In situ data used between {min_data_wavelength} and {max_data_wavelength} nm. Those data will not be scaled by AU. "
-           + "In all other regions, data will be scaled by (1/{theAU})^2.")
+           + "In all other regions, data will be scaled by inverse square of {theAU}.")
 else:
     non_scaled_wavelengths = None
-    print(f"Scaling all data to a distance of {theAU} AU.")
+    min_data_wavelength = np.nan
+    max_data_wavelength = np.nan
+    print(f"Scaling all data by requested AU: {targetAU}.")
 
-show_plots = input("Do you want to visually inspect the plots and save the final result? (Please enter True or False): ")
-if (show_plots=="t") or (show_plots=="True") or (show_plots=="T"):
-    show_plots = True
-else:
-    show_plots = False
+for soldesc, solarfile in zip(solar_desc, solarfiles): 
+    # Count header rows in the source file, hopefully they start with # or this will silently fail
+    hdrcount = 0
+    with open(solarfile) as f: 
+        for line in f:
+            if line.startswith("#"):
+                hdrcount += 1
 
-# Count header rows in the source file, hopefully they start with # or this will silently fail
-hdrcount = 0
-with open(solarfile) as f: 
-    for line in f:
-        if line.startswith("#"):
-            hdrcount += 1
+    # Load data, interpolate ----------------------------------------------------------------------------------------------------
+    print(f"loading {solarfile}")
+    solarspec = np.loadtxt(solarfile, skiprows=hdrcount)
+    solarspec_df = pd.DataFrame(solarspec, columns=["wavelength (nm)", "irradiance (W/m^2/nm)"])
 
-# Load data, interpolate ----------------------------------------------------------------------------------------------------
-print(f"loading {solarfile}")
-solarspec = np.loadtxt(solarfile, skiprows=hdrcount)
-solarspec_df = pd.DataFrame(solarspec, columns=["wavelength (nm)", "irradiance (W/m^2/nm)"])
-solarspec_df_interp = interpolate_solar_spectrum(solarspec_df, planet_name, show_plots=show_plots,
-                                                 desctag=descriptive_tag)
+    for df, tAU, dAU, desc in zip(datafiles, targetAU, data_AU, descriptive_tag):
 
-# Convert the units 
-solarspec_df_interp["photon flux (phot/s/cm^2/nm)"] = np.asarray(list(map(convert_W_m2_to_photons_per_s_cm2, 
-                                                                         solarspec_df_interp["irradiance (W/m^2/nm)"], # Flux
-                                                                         solarspec_df_interp["wavelength (nm)"] # Wavelengths
-                                                                         )
-                                                                    )
-                                                                )
+        # Open data file
+        datspec = pd.read_csv(df, delimiter=",", header=0, usecols=["wavelength (nm)", "irradiance (W/m^2)"])
 
-# Scale to a new AU
-solarspec_df_interp = scale_to_new_distance(solarspec_df_interp, star_to_target_distance=theAU, star_to_instrument_distance=data_AU, 
-                                            non_scaled_wavelengths=non_scaled_wavelengths)
+        # make a copy of the overall spectrum (not necessarily data)
+        solarspec_thisiter = deepcopy(solarspec_df)
 
+        if in_situ_data:
+            # Apply data from in situ
+            paste_over_these = solarspec_thisiter.index[solarspec_thisiter["wavelength (nm)"].isin(datspec["wavelength (nm)"])].tolist()
+            solarspec_thisiter.loc[paste_over_these, "irradiance (W/m^2/nm)"] = datspec["irradiance (W/m^2)"]
 
-# Show the final spectrum
-if show_plots:
-    fig, ax = plt.subplots(figsize=(10,5))
-    maincol = "xkcd:cerulean"
-    plt.title("Finalized spectrum, in photon flux, with interpolation and extrapolation")
-    ax.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=maincol)
-    ax.tick_params(axis="y", which="both", color=maincol, labelcolor=maincol)
-    ax.set_xlabel("Wavelength (nm)")
-    ax.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=maincol)
+        solarspec_df_interp = interpolate_solar_spectrum(solarspec_thisiter, planet_name, show_plots=show_plots,
+                                                         desctag=descriptive_tag)
 
-    # Log axis also 
-    logcol = "xkcd:pumpkin"
-    ax_log = ax.twinx()
-    ax_log.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=logcol)
-    ax_log.set_yscale("log")
-    ax_log.tick_params(axis="y", which="both", color=logcol, labelcolor=logcol)
-    ax_log.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=logcol)
+        # Convert the units 
+        solarspec_df_interp["photon flux (phot/s/cm^2/nm)"] = np.asarray(list(map(convert_W_m2_to_photons_per_s_cm2, 
+                                                                                 solarspec_df_interp["irradiance (W/m^2/nm)"], # Flux
+                                                                                 solarspec_df_interp["wavelength (nm)"] # Wavelengths
+                                                                                 )
+                                                                            )
+                                                                        )
+
+        # Scale to a new AU
+        solarspec_df_interp = scale_to_new_distance(solarspec_df_interp, star_to_target_distance=tAU, star_to_instrument_distance=dAU, 
+                                                    non_scaled_wavelengths=non_scaled_wavelengths)
 
 
-    plt.savefig(f"final_spectrum_{planet_name}_{descriptive_tag}.png", bbox_inches="tight")
-    plt.show()
-    print()
+        # Show the final spectrum no matter what
+        fig, ax = plt.subplots(figsize=(10,5))
+        maincol = "xkcd:cerulean"
+        plt.title("Finalized spectrum, in photon flux, with interpolation and extrapolation")
+        ax.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=maincol)
+        ax.tick_params(axis="y", which="both", color=maincol, labelcolor=maincol)
+        ax.set_xlabel("Wavelength (nm)")
+        ax.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=maincol)
+
+        # Log axis also 
+        logcol = "xkcd:pumpkin"
+        ax_log = ax.twinx()
+        ax_log.plot(solarspec_df_interp["wavelength (nm)"], solarspec_df_interp["photon flux (phot/s/cm^2/nm)"], color=logcol)
+        ax_log.set_yscale("log")
+        ax_log.tick_params(axis="y", which="both", color=logcol, labelcolor=logcol)
+        ax_log.set_ylabel(r"Photons (ph cm$^{-2}$ s$^{-1}$)", color=logcol)
 
 
-# Write out the result to a file --------------------------------------------------------------------------------------------
+        plt.savefig(f"final_spectrum_{planet_name}_{soldesc}_{desc}.png", bbox_inches="tight")
+        if show_plots:
+            plt.show()
+            close(fig)
+        print()
 
-# Build a custom header and writeout the file, with custom header comments before the column names
-header = [f"# AU: {theAU}"+'\\n',
-          f"# Source data: {solarfile}"+'\\n',
-          f"# File creation date: {datetime.datetime.now().strftime('%B %d, %Y')}"+'\\n\\n']
-          
-outputfile = f"{planet_name}solarphotonflux_{descriptive_tag}.dat"
 
-with open(outputfile, "w") as f:  
-    for line in header:
-        f.write(line)
-    f.write("# ")
-    solarspec_df_interp.to_csv(f, sep='\t', float_format="%.2f", columns=["wavelength (nm)", "photon flux (phot/s/cm^2/nm)"], index=False)
+        # Write out the result to a file --------------------------------------------------------------------------------------------
+
+        # Build a custom header and writeout the file, with custom header comments before the column names
+        header = [f"# AU: {tAU}"+'\\n',
+                  f"# Source data or model: {solarfile}"+'\\n',
+                  f"# Actual data used between {min_data_wavelength} to {max_data_wavelength} at AU {dAU} ",
+                  f"# File creation date: {datetime.datetime.now().strftime('%B %d, %Y')}"+'\\n\\n']
+                  
+        outputfile = f"{planet_name}solarphotonflux_{soldesc}_{desc}.dat"
+
+        with open(outputfile, "w") as f:  
+            for line in header:
+                f.write(line)
+            f.write("# ")
+            solarspec_df_interp.to_csv(f, sep='\t', float_format="%.2f", columns=["wavelength (nm)", "photon flux (phot/s/cm^2/nm)"], index=False)
 
